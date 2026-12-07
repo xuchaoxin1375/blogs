@@ -227,3 +227,71 @@ V1 PR #12721（`18.3s · 131 tok/s`）仍open；issue #5374于2026-10-01以“V2
 | 11 | opencode V1无tok/s | [#17449](https://github.com/sst/opencode/issues/17449) | [PR #12721 open](https://github.com/sst/opencode/pull/12721) | 2026-03~09 |
 
 缺口：`opencode mini`图片行为、桌面/Web客户端预览、各终端实测矩阵未全覆盖；codex #29451是否合并决定图片结论有效期；V2 `tps`为输出侧速率，输入占比大时成本优化仍看`stats`的input/output split。下一轮搜索词：`opencode v2 release image preview changelog`、`site:github.com openai/codex view_image`。
+
+---
+
+## 7. 桌面与 Web 客户端（补充）
+
+核验日期：**2026-11-26**。本节补充第 6 节缺口中的“桌面/Web 客户端预览”。
+
+先给结论：**Web/桌面端没有图片显示开关，图片默认渲染；TUI 的两个 `image_preview` 是终端专用设置，不影响 Web。工具截图能否看到，先看工具卡片是否展开，再看它有没有走 `read` 读图或附件通道；折叠状态下图片会被藏起来，容易误判成“没渲染”。**
+
+### 7.1 输入：附件通道一致
+
+* 桌面端与 Web 端都支持 **Attach file**、粘贴、拖入输入框，附件可用 `file:` 或 `data:` URI 描述。
+* 模型可见格式为 PNG/JPEG/GIF/WebP；SVG 按文本处理，PDF 需要 PDF 输入模型。是否真正“看到图”仍取决于所选模型是否支持图像输入。
+* 单件上限 20 MiB；超尺寸默认按 `media.image`（`max_width`/`max_height`/`max_base64_bytes`）等比缩放，也可配置为直接拒绝。
+* 来源：[Attachments](https://opencode.ai/docs/attachments/)。
+
+### 7.2 显示：Web 默认开，TUI 才需要开关
+
+| 能力 | Web/桌面端 | TUI |
+| --- | --- | --- |
+| 输入框图片预览 | 默认显示 | `prompt.image_preview`，默认关 |
+| 会话内附件 / `read` 工具图片 | 默认渲染，点击打开全屏预览；工具结果在可展开卡片内 | `session.image_preview`，默认关；卡片默认折叠 |
+| 设置位置 | 设置页未见图片项 | `~/.config/opencode/cli.json` |
+
+* Web 的 General、Appearance 设置页与设置搜索索引（`search-catalog.ts`）中都没有图片相关开关，说明该端默认启用、不做门控。
+* 代码证据：`packages/session-ui/src/tools/tool-renderer.tsx` 的 `ReadImage` 直接渲染 `<img>`；`packages/session-ui/src/components/image-preview.tsx` 给所有图片绑定点击/回车打开 `ImagePreview` 对话框。
+* TUI 侧同一份文档：`session.image_preview` 的描述是 “Shows user attachment and tool-result images in the transcript”。
+
+### 7.3 浏览器截图：看返回形态
+
+| 工具返回形态 | 会话内表现 | 备注 |
+| --- | --- | --- |
+| `read` 工具读图（含先落盘再 `read`） | 直接渲染缩略图，点击打开大图 | 源码 `ReadImage` + 2026-11-26 实测 |
+| MCP/工具直接返回图片内容（如 `browse` 截图） | 可能渲染图片，也可能只显示工具输出文本；先展开工具卡片再判断 | 2026-11-26 本次未确认；不要把“折叠隐藏”当成“不渲染” |
+| 服务器本地路径（内置 `browser` 截图） | 工具卡片先显示路径文本；模型再 `read` 该文件后才出现缩略图 | 文档原文 “captures return server-local paths” |
+| 纯路径且未 `read` | 只显示文本路径 | 与 TUI 的 #24769 缺口一致 |
+
+* 内置 `browser` 命名空间对应桌面 App 附加的浏览器，截图要求标签页可见且聚焦；截图保存为服务端本地文件并返回路径，文件传输单次上限 5 MiB。
+* 因此“任务中截图能否在会话里看到”不取决于 Web/TUI，而取决于 agent 是否把图片读进会话：截图后补一次 `read` 最稳。
+
+### 7.4 实操建议
+
+* 在 Web/桌面端：不需要打开任何图片开关；要让截图可见，提示 agent “截图后读取该文件并展示”。
+* 在 TUI：先开 `prompt.image_preview` 与 `session.image_preview`，再依赖终端的 Kitty/Sixel 能力；纯路径截图同样需要 `read`。
+* 排障顺序：先展开工具卡片确认图片是否被折叠，再看是否走 `read`/附件通道，再看模型是否支持图像输入，最后才怀疑客户端渲染。
+
+### 7.5 证据与边界
+
+* 官方文档：[Attachments](https://opencode.ai/docs/attachments/)、[Tools](https://opencode.ai/docs/tools/)、[CLI Settings](https://opencode.ai/docs/cli/config/)、[Web](https://opencode.ai/docs/cli/web/)。
+* 代码：`packages/session-ui/src/tools/tool-renderer.tsx`、`packages/session-ui/src/components/image-preview.tsx`、`packages/app/src/settings/search-catalog.ts`（v2 `dev` 分支，2026-11-26）。
+* 实测记录：2026-11-26，同一页面用 `browse` 直接截图时未看到图，保存文件后 `read` 正常显示；后续确认“重开会话图片消失”只是工具卡片折叠，展开即可见。MCP 直返图展开后是否一定渲染仍未确认。
+* 第 6 节“桌面/Web 客户端预览未覆盖”的缺口由本节补齐；TUI 协议与默认值仍以第 1 节为准。
+
+### 7.6 “重开会话图片消失”：先查工具卡片折叠（已确认）
+
+2026-11-26 用户侧复现后确认：同一会话重新打开时图片“不显示”，实际是图片所在的工具卡片处于折叠状态，展开后即可看到；不是历史消息丢失，也不是客户端不渲染。
+
+排查顺序：
+
+* 先展开对应的工具卡片（尤其是 `read` 结果卡片，默认折叠）。
+* 再确认图片类型：用户附件、`read` 结果、MCP 直返图。
+* 展开后仍不显示，再按 7.3 的返回形态和 7.4 的顺序排查；这时才考虑历史回放、媒体加载或终端协议。
+
+记录要点：
+
+* 工具卡片默认折叠是正常行为，`BasicTool` 的 `defaultOpen` 默认 `false`。
+* 折叠状态下只显示标题/摘要，图片和工具输出都在展开内容里，容易被误判为“重开后丢失”。
+* 若展开后仍缺失，再记录 TUI 版本、终端类型、`cli.json` 片段与时间点，按 7.4 的顺序定位。

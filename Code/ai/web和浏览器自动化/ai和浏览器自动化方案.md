@@ -4,8 +4,8 @@
 
 ## AI Coding Agent 使用浏览器的方式：全景调研报告
 
-> **信息来源**: Google Chrome 官方文档（developer.chrome.com，含 Chrome DevTools for Agents / WebMCP）、Microsoft Playwright 官方文档（playwright.dev，含 CLI / MCP / browsers / api）、Puppeteer 官方文档（pptr.dev）、W3C WebDriver BiDi（TR，2026-09-24 Working Draft）、WebKit 博客（Safari MCP server，2026-07-01）、Browserless 官方文档（connection-urls）、OpenCode Browse 产品页与 0.1.x 实测（Flavio Copes，2026-11-17）、OpenCode Desktop 更新日志（v2.4.0，2026-11-23）、Chrome DevTools MCP 仓库（v1.13.0，2026-11-11）、GitHub 各开源项目（Browser Use、Stagehand、agent-browser、chrome-devtools-mcp、Midscene、Page Agent、UI-TARS），以及 2026 年 AI 浏览器产品公告/报道（OpenCode Browse/Desktop、Perplexity Comet、Gemini in Chrome、ChatGPT Atlas 退场）。
-> **知识截止**: 2026-11-24。版本号、命令行与配额数字按上述来源核验；产品迭代很快，涉及具体版本时以官方当前文档为准；凡宣传性基准数字一律弱化处理，以自己页面的实测为准。
+> **信息来源**: Google Chrome 官方文档（developer.chrome.com，含 Chrome DevTools for Agents / WebMCP）、Microsoft Playwright 官方文档（playwright.dev，含 CLI / MCP / browsers / api）与 Playwright MCP / Extension 仓库、Puppeteer 官方文档（pptr.dev）、W3C WebDriver BiDi（TR，2026-09-24 Working Draft）、WebKit 博客（Safari MCP server，2026-07-01）、Browserless 官方文档（connection-urls）、OpenCode Browse 产品页与 0.1.x 实测（Flavio Copes，2026-11-17）、OpenCode Desktop 更新日志（v2.4.0，2026-11-23）、Chrome DevTools MCP 仓库（v1.13.0，2026-11-11）、GitHub 各开源项目（Browser Use、Stagehand、agent-browser、chrome-devtools-mcp、Midscene、Page Agent、UI-TARS），以及 2026 年 AI 浏览器产品公告/报道（OpenCode Browse/Desktop、Perplexity Comet、Gemini in Chrome、ChatGPT Atlas 退场）。
+> **知识截止**: 2026-11-26。版本号、命令行与配额数字按上述来源核验；产品迭代很快，涉及具体版本时以官方当前文档为准；凡宣传性基准数字一律弱化处理，以自己页面的实测为准。
 > **术语约定**: MCP 指 Model Context Protocol(模型上下文协议)，SSO 指 Single Sign-On(单点登录)，SaaS 指 Software as a Service(软件即服务)，2FA 指 Two-Factor Authentication(双因素认证)，IDE 指 Integrated Development Environment(集成开发环境)。
 
 **先给结论：** 如果目标是让 coding agent 开发并验证自己的 Web 应用，优先用 **Playwright 脚本形成可重复测试**，用 **Playwright CLI 或 MCP 辅助探索页面**；排查 Chrome 网络、性能问题时加用 **Chrome DevTools MCP**。如果任务必须使用你已登录的 SaaS、需要 SSO 或依赖浏览器扩展状态，才用 **扩展/授权方式接入你的真实浏览器**（OpenCode Browse、Playwright MCP `--extension`、Chrome DevTools MCP `--autoConnect`），并把登录、2FA、支付等步骤留给人。**无头**适合 CI(持续集成)，**CDP**适合接入现有 Chromium 或深入诊断，**视觉操作**适合结构化定位困难的界面。它们属于不同层次，通常应当组合，而不是单选。
@@ -212,19 +212,36 @@ playwright-cli snapshot
 
 Chrome DevTools for Agents 由三件套构成(已核验，[developer.chrome.com/docs/devtools/agents](https://developer.chrome.com/docs/devtools/agents/get-started))：**MCP Server + CLI + Agent Skills**(任务级工作流指令)。Playwright 侧对应为 **MCP + CLI + Skills**。OpenCode Browse 则把“扩展 + 本地 relay + MCP”做成了一条产品化的真实浏览器通道。
 
+#### 先分清 Playwright MCP 的 profile 模式
+
+Playwright MCP 不是“只能开新浏览器”。当前版本有三种 profile 模式，另有 CDP 接入：
+
+| 模式 | 浏览器归属 | 登录态 | 适用 |
+| ---- | ---------- | ------ | ---- |
+| 默认（持久 profile） | MCP 自建，profile 位于 `ms-playwright/mcp-{channel}-{workspace-hash}` | 按 workspace 保留 | 日常探索、保留登录 |
+| `--isolated` | MCP 自建，内存 profile | 每次全新；可用 `--storage-state` 注入 | 测试、干净状态 |
+| `--extension` | 用户现有 Chrome/Edge 标签页 | 复用现有 Cookie/SSO | 日常浏览器操作、已登录后台 |
+| `--cdp-endpoint` | 已运行 Chromium | 取决于该实例 | 调试、接管可调试实例 |
+
+`--extension` 的接入单位是标签页/标签组，不是整个浏览器进程：首次连接需要用户批准，多个 client 各自拥有标签组；能读浏览器级 Cookie，但不能修改浏览器级状态。`--cdp-endpoint` 只适用于 Chromium，Chrome 136+ 对默认 profile 的调试端口有限制。
+
 #### Playwright MCP vs Chrome DevTools MCP vs OpenCode Browse
 
 | 对比点 | **Playwright MCP / CLI** | **Chrome DevTools MCP** | **OpenCode Browse** |
 | ------ | ------------------------ | ----------------------- | ------------------- |
-| 浏览器来源 | 自行启动独立实例；`--extension` / `--cdp-endpoint` 可连现有浏览器 | 启动新实例、`--isolated` 临时 profile，或 `--autoConnect` 连已运行 Chrome(144+) | 你正在用的 Chromium 浏览器，经扩展接入 |
-| 会话状态 | 全新；用 `storageState` 显式复用登录 | 可复用登录态和 Cookie(需用户授权) | 直接复用现有登录态、SSO 和扩展 |
-| 浏览器引擎 | Chromium、Firefox、WebKit | 仅 Chrome(Safari 问题用 Safari MCP) | Chrome、Edge、Brave、Arc、Helium、Vivaldi、Opera 等 Chromium 系 |
+| 浏览器来源 | 默认自建；`--isolated` 临时；`--extension` 连现有 Chrome/Edge；`--cdp-endpoint` 连现有 Chromium | 启动新实例、`--isolated` 临时 profile，或 `--autoConnect` 连已运行 Chrome(144+) | 你正在用的 Chromium 浏览器，经扩展接入 |
+| 会话状态 | MCP 默认按 workspace 持久，CLI 默认内存；`--isolated` 全新；`--extension` 复用现有登录态 | 可复用登录态和 Cookie(需用户授权) | 直接复用现有登录态、SSO 和扩展 |
+| 浏览器引擎 | 默认 Chromium/Firefox/WebKit；`--extension` 仅 Chrome/Edge；`--cdp-endpoint` 仅 Chromium | 仅 Chrome(Safari 问题用 Safari MCP) | Chrome、Edge、Brave、Arc、Helium、Vivaldi、Opera 等 Chromium 系 |
 | 核心能力 | 导航、交互、截图、数据提取、测试生成、网络 Mock、Trace | DOM/CSS 检查、**性能追踪**、Console、**网络分析**、Lighthouse、实验性视觉坐标（`--experimentalVision`） | 快照、点击、输入、截图、网络记录、标签页录制、**handoff**、**借出标签页** |
 | 典型场景 | 测试正在开发的 Web 应用 | 调试线上/已打开页面的布局与性能 | 已登录 SaaS、后台无 API、需要人工登录/2FA 的调查 |
-| 用户体验 | Agent 在“自己的浏览器”中操作 | Agent 操作**你正在看的那个浏览器** | Agent 在你浏览器后台开标签页；需要你时把标签页交还 |
-| 隔离与边界 | 独立 profile，适合 CI | 默认独立 profile；autoConnect 会接触真实会话 | 默认共享你的浏览器 profile；可另开专用 profile，但不是沙箱；允许列表/只读是护栏 |
+| 用户体验 | 默认 Agent 在自己的浏览器；`--extension` 在用户浏览器标签组中操作 | Agent 操作**你正在看的那个浏览器** | Agent 在你浏览器后台开标签页；需要你时把标签页交还 |
+| 隔离与边界 | 默认独立持久 profile；`--isolated` 临时；`--extension` 共享用户 profile，权限面大；CI 用默认/隔离 | 默认独立 profile；autoConnect 会接触真实会话 | 默认共享你的浏览器 profile；可另开专用 profile，但不是沙箱；允许列表/只读是护栏 |
+
+> 表中 Playwright MCP / CLI 合并列描述能力面；profile 默认值不同：MCP 默认持久 profile，CLI 默认内存 profile（`--persistent` 才落盘）。要控制日常浏览器，看 `--extension`，不要按“全新”那一行理解 MCP。
 
 实际使用三者互补：Playwright 做主要自动化与可重复测试，DevTools MCP 做 Chrome 深度诊断，OpenCode Browse 做必须复用登录态的日常操作。**Browse 不是测试框架**，它的强项是接入与协作，不是可重复断言；回归门禁仍应落在 Playwright 脚本上。
+
+**控制日常浏览器的默认顺序**：OpenCode Browse → Playwright MCP `--extension` → Chrome DevTools MCP `--autoConnect`（仅调试）→ Browser MCP 等轻量第三方。Codex 桌面 App 用 `@Chrome`；Playwright MCP 默认/`--isolated` 不属于这一类。
 
 ---
 
@@ -594,6 +611,7 @@ graph LR
 | **Coding Agent 开发验证** | Playwright 测试 + CLI/MCP 探索 | 可重复验收 + 低摩擦探索；auto-wait 与快照 |
 | **调试已打开的页面** | Chrome DevTools MCP（`--autoConnect` 或 `--isolated`） | 连现有会话、性能追踪、网络分析 |
 | **必须复用登录态/SSO** | 扩展 relay（OpenCode Browse）或 Playwright MCP `--extension`、Chrome DevTools MCP `--autoConnect` | 复用现有 Cookie 与扩展；配合专用 profile、handoff、最小标签页 |
+| **控制日常浏览器（不是新 profile）** | 首选 OpenCode Browse；通用/Playwright 生态用 Playwright MCP `--extension`；仅调试用 Chrome DevTools MCP `--autoConnect` | Browse 有 handoff、借标签页、域名与只读护栏；Playwright MCP 跨客户端、标签组授权；autoConnect 偏调试 |
 | **已登录后台、无 API、一次性任务** | OpenCode Browse（借标签页 + `allowedOrigins` + handoff） | 比重新登录更省事；人工接管密码/2FA |
 | **需要可重复的登录态回归** | `storageState` + 干净 Playwright 实例 | 状态可复制、可清理、可进 CI，优于长期接管真实浏览器 |
 | **公开页面只读** | `webfetch`/HTTP | 更快、更省、更安全；不需要 JS 时别启动浏览器 |
