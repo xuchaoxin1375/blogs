@@ -104,21 +104,25 @@ model_provider = "provider-id"
 # 请设置models-catalog.json中的上下文窗口参数,这里不负责该部分配置(例如模型名称自定义和思考深度)
 
 # 其他
-preferred_auth_method = "apikey"
+## 注意:preferred_auth_method 在 0.172 已被忽略(doctor 报 `preferred_auth_method` is ignored),
+## 鉴权方式改由 provider 的 env_key / auth.command 决定,该行可删
+# preferred_auth_method = "apikey"
 forced_login_method = "api"
 # 安全和权限配置
 ## cli_auth_credentials_store = "file" # auto,file,keyring
 
 # 默认的:workspace-write,读取整个电脑上的文件,但修改仅限当前 Workspace（打开的项目）
-## sandbox_mode = "workspace-write" # read-only,workspace-write,danger-full-access
+sandbox_mode = "danger-full-access" # read-only,workspace-write,danger-full-access
 
-## 默认的询问策略是on-request,模型自己判断是否询问用户,untrusted,大部分危险操作都询问
-# approval_policy = "never" # 永远不要弹确认框(yolo模式)。如果权限允许：直接执行。如果权限不允许：立即失败。
+## 默认的询问策略是on-request,模型自己判断是否询问用户
+## 可用值只有 on-request / never / granular表;untrusted 已退休,写入会导致启动失败;on-failure 已废弃
+approval_policy = "never" # 永远不要弹确认框(yolo模式)。如果权限允许：直接执行。如果权限不允许：立即失败。
+# 注意:要「完全不询问 + 无沙箱」必须同时放开审批和沙箱两处,单写一个不够,见下文「完全权限(full permission)默认配置」
 
 # 模型配置
 model = "model-id" # 例如:gpt-5.6-luna
 model_reasoning_effort = "low" # low medium high xhigh max
-show_raw_agent_reasoning = true # 显示原始推理
+show_raw_agent_reasoning = true # 显示原始推理(可用d)
 
 # OpenRouter 的 command auth 可在联网环境刷新官方目录;
 # 这里同时提供确定性本地元数据,避免目录刷新失败时回退为无元数据。
@@ -126,7 +130,8 @@ show_raw_agent_reasoning = true # 显示原始推理
 # model_catalog_json = "/home/opcxxu/.codex/openrouter-models.json"
 
 # 工具配置(网络搜索)
-web_search=live # disabled | cached | indexed | live(实时性)
+# 注意:取值必须加引号,写成 web_search=live 会导致整个 config.toml 解析失败(invalid configuration)
+web_search = "live" # disabled | cached | indexed | live(实时性)
 
 # 供应商配置
 [model_providers.provider-id]
@@ -163,20 +168,101 @@ env_key_instructions = "请设置env_key配置字段所指的环境变量名取�
 
 ### sandbox_mode 
 
-| 值                 | 能读 | 能写      |
-| ------------------ | ---- | --------- |
-| read-only          | 全部 | 无        |
-| workspace-write    | 全部 | Workspace |
-| danger-full-access | 全部 | 全部      |
+| 值                 | 能读 | 能写      | 联网               |
+| ------------------ | ---- | --------- | ------------------ |
+| read-only          | 全部 | 无        | 需审批             |
+| workspace-write    | 全部 | Workspace | 默认禁止,可放开    |
+| danger-full-access | 全部 | 全部      | 开放               |
+
+> 实测(Windows, codex-cli 0.172.0)：`danger-full-access` 下 `sandbox backend` 直接显示为 `disabled`，即完全不经过 MXC/受限令牌沙箱。
 
 ### approval_policy 
 
-| 值         | 是否询问                 |
-| ---------- | ------------------------ |
-| untrusted  | 大部分危险操作询问       |
-| on-request | 模型判断是否询问（推荐） |
-| never      | 从不询问                 |
-| on-failure | 已废弃                   |
+> 版本提醒：从 codex-cli 0.167 起可用值收窄为 `on-request` / `never` / `{ granular = {...} }`。
+
+| 值                 | 是否询问                   | 备注                                                  |
+| ------------------ | -------------------------- | ----------------------------------------------------- |
+| `on-request`       | 模型判断是否询问（默认）   | 交互式默认值                                          |
+| `never`            | 从不询问                   | 非交互/CI/yolo 用；执行失败直接把错误返回给模型        |
+| `untrusted`        | ~~大部分危险操作询问~~     | **已退休，写入后 Codex 直接启动失败**                 |
+| `on-failure`       | ——                         | 已废弃，改用 `on-request` 或 `never`                  |
+| `{ granular = {} }`| 按类别分别控制             | 指定哪类弹窗放行、哪类自动拒绝                        |
+
+granular 子键（均为 boolean，`true` = 该类审批弹窗允许出现）：
+
+```toml
+[approval_policy.granular]
+sandbox_approval = true     # 沙箱提权审批
+rules = true                # execpolicy prompt 规则触发的审批
+mcp_elicitations = false    # MCP 询问(false 表示自动拒绝)
+request_permissions = true  # request_permissions 工具发起的审批
+skill_approval = true       # skill 脚本审批
+```
+
+相关键 `approvals_reviewer = "user" | "auto_review"`（默认 `user`）：设为 `auto_review` 时审批交给自动复核子代理而不是真人，边界不变但不用守着弹窗。
+
+## 完全权限(full permission)默认配置🎈
+
+结论：**Codex 没有单独的 `full = true` 开关**，所谓「完全权限」必须两条一起写——放开审批 + 放开沙箱。写进 `~/.codex/config.toml`：
+
+```toml
+approval_policy = "never"
+sandbox_mode = "danger-full-access"
+```
+
+实测 `codex --strict-config doctor` 输出：
+
+```text
+✓ sandbox      unrestricted fs + enabled network · approval Never
+  approval policy          Never
+  filesystem sandbox       unrestricted
+  network sandbox          enabled
+  sandbox backend          disabled
+```
+
+### 等价写法(按场景选)
+
+| 场景       | 写法                                                                 |
+| ---------- | -------------------------------------------------------------------- |
+| 全局默认   | 上面两行写进 `~/.codex/config.toml`                                  |
+| 按需切换   | 建 `~/.codex/yolo.config.toml` 写这两行，用 `codex -p yolo` 启动      |
+| 只跑一次   | `codex -c approval_policy='"never"' -c sandbox_mode='"danger-full-access"'` |
+| 等价一键   | `codex --dangerously-bypass-approvals-and-sandbox`（不落配置文件）   |
+
+> `-p/--profile` 只对运行类命令生效（`codex`、`exec`、`review`、`resume` 等），`codex doctor` 会报 `--profile only applies to runtime commands`。
+
+### 三个坑
+
+1. **新版 `default_permissions` 单独用不够。** 内置权限档为 `:read-only` / `:workspace` / `:danger-full-access`，但实测只写：
+
+   ```toml
+   default_permissions = ":danger-full-access"
+   ```
+
+   结果是文件系统 unrestricted、网络 enabled，**但 approval 仍是 OnRequest，照样弹窗**。必须补 `approval_policy = "never"`。官方文档建议不要与 `sandbox_mode` 混用（实测混用不报错，`default_permissions` 优先）。
+
+2. **老教程里的值现在会报错。** `untrusted` 已退休，写入会导致 Codex 启动失败；`on-failure` 已废弃。2025 年大量帖子仍在推 `untrusted`，照抄起不来。
+
+3. **`requires_openai_auth = true` 与完全权限无关。** 前者是鉴权路径，后者是沙箱/审批，两者独立，不要因为接入第三方就顺手改权限。
+
+### 自查是否写对
+
+```bash
+codex --strict-config doctor
+```
+
+拼错或过期的键会被明确点名，例如：
+
+```text
+⚠ config   config loaded
+   startup warning  Codex is ignoring 1 unrecognized configuration setting.
+   user (~/.codex/config.toml): `bogus_key` is ignored.
+```
+
+没有该警告 = 配置被完整识别。
+
+> ⚠️ 风险提示：这两行等于把 Codex 变成无护栏的本地 shell 执行器，`.git`、`.aws`、`.codex` 等受保护路径和系统目录全在射程内，只建议在容器或一次性环境里长期这么配。企业环境可能通过 `requirements.toml` 强制禁止 `approval_policy = "never"` 与 `sandbox_mode = "danger-full-access"`，此时配置会被策略覆盖。
+
 
 ## 最小配置模板
 
