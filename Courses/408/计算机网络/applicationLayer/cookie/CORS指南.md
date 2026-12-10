@@ -2,7 +2,7 @@
 
 
 
-下面按 Web 开发领域的 **跨源资源共享（Cross-Origin Resource Sharing）** 展开。现代 CORS 规则已经并入 WHATWG 的 Fetch Living Standard，旧版 W3C CORS 文档主要用于历史参考。([fetch.spec.whatwg.org](https://fetch.spec.whatwg.org/?utm_source=chatgpt.com))
+下面按 Web 开发领域的 **跨源资源共享（Cross-Origin Resource Sharing）** 展开。现代 CORS 规则已经并入 WHATWG 的 Fetch Living Standard，旧版 W3C CORS 文档主要用于历史参考。([fetch.spec.whatwg.org](https://fetch.spec.whatwg.org/))
 
 ## CORS 技术学习大纲
 
@@ -23,7 +23,7 @@
 - 常见错误与排查方法
 - CDN、缓存、API 网关和微服务中的 CORS
 - 安全最佳实践
-- 新手学习与实践路线
+- 新手实践项目与推荐学习顺序
 
 ------
 
@@ -40,7 +40,7 @@ CORS，即 **跨源资源共享（Cross-Origin Resource Sharing）**，是一套
 - 前端页面：`https://app.example.com`
 - 后端接口：`https://api.example.com`
 
-虽然两个地址都属于 `example.com`，但主机名不同，因此属于不同源。浏览器不会默认允许前端脚本读取接口响应，除非接口通过 CORS 响应头**明确授权**。([developer.mozilla.org](https://developer.mozilla.org/en-US/docs/Web/Security/Defenses/Same-origin_policy?utm_source=chatgpt.com))
+虽然两个地址都属于 `example.com`，但主机名不同，因此属于不同源。浏览器不会默认允许前端脚本读取接口响应，除非接口通过 CORS 响应头**明确授权**。([developer.mozilla.org](https://developer.mozilla.org/en-US/docs/Web/Security/Defenses/Same-origin_policy))
 
 CORS 的核心不是“让请求能够发送”，而是：
 
@@ -48,11 +48,11 @@ CORS 的核心不是“让请求能够发送”，而是：
 
 因此，下面这句话非常重要：
 
-**CORS 是浏览器实施的响应读取限制，不是服务器防火墙，也不是身份认证机制。**
+**CORS 是浏览器实施的响应「读取」限制，不是服务器防火墙，也不是身份认证机制。**
 
 使用 `curl`、Postman、后端程序或服务器之间直接请求接口时，通常不会受到浏览器同源策略约束。
 
-即使浏览器最后报告 CORS 错误，请求也可能已经到达服务器，甚至已经修改了数据，只是浏览器没有把响应交给前端脚本。浏览器的同源策略主要限制跨源读取，而部分跨源写入行为本来就可能发生。([developer.mozilla.org](https://developer.mozilla.org/ru/docs/Web/Security/Defenses/Same-origin_policy?utm_source=chatgpt.com))
+即使浏览器最后报告 CORS 错误，请求也可能已经到达服务器，甚至已经修改了数据，只是浏览器没有把响应交给前端脚本。浏览器的同源策略主要限制跨源**读取**，而部分跨源**写入**行为本来就可能发生。([developer.mozilla.org](https://developer.mozilla.org/en-US/docs/Web/Security/Defenses/Same-origin_policy))
 
 ------
 
@@ -80,7 +80,7 @@ fetch("https://bank.example/api/account");
 
 如果浏览器允许任何**网页随意读取其他网站的响应**，那么恶意网站就可能直接读取用户的账户信息。
 
-因此，浏览器使用 **同源策略（Same-Origin Policy，SOP）** 限制网页脚本访问其他源的数据。CORS 则是在同源策略之上提供一种受控的“放行机制”：服务器可以明确告诉浏览器，哪些源有权读取响应。([developer.mozilla.org](https://developer.mozilla.org/en-US/docs/Glossary/Same-origin_policy?utm_source=chatgpt.com))
+因此，浏览器使用 **同源策略（Same-Origin Policy，SOP）** 限制网页脚本访问其他源的数据。CORS 则是在同源策略之上提供一种受控的“放行机制”：服务器可以明确告诉浏览器，哪些源有权读取响应。([developer.mozilla.org](https://developer.mozilla.org/en-US/docs/Glossary/Same-origin_policy))
 
 ------
 
@@ -106,7 +106,7 @@ https://api.example.com:443
 | 主机     | `api.example.com` |
 | 端口     | `443`             |
 
-两个 URL 只有在**协议、主机和端口**全部相同时，才属于**同源**。URL 的路径、查询参数和片段不参与同源判断。([developer.mozilla.org](https://developer.mozilla.org/en-US/docs/Web/Security/Defenses/Same-origin_policy?utm_source=chatgpt.com))
+两个 URL 只有在**协议、主机和端口**全部相同时，才属于**同源**。URL 的路径、查询参数和片段不参与同源判断。([developer.mozilla.org](https://developer.mozilla.org/en-US/docs/Web/Security/Defenses/Same-origin_policy))
 
 以 `https://app.example.com/page` 为基准：
 
@@ -157,7 +157,7 @@ https://api.example.com
 
 > 请求可能是跨源的，需要配置 CORS，但仍可能是同站请求，因此 Cookie 行为又与真正的跨站请求不同。
 
-CORS 判断的是 **Origin**，Cookie 的 `SameSite` 判断的是 **Site**，两套规则不能混为一谈。([developer.mozilla.org](https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/Cookies?utm_source=chatgpt.com))
+CORS 判断的是 **Origin**，Cookie 的 `SameSite` 判断的是 **Site**，两套规则不能混为一谈。([developer.mozilla.org](https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/Cookies))
 
 ------
 
@@ -199,6 +199,8 @@ fetch("https://api.example.com/data", {
 
 `Access-Control-Allow-Origin` 必须由 API 服务器返回，而不是由请求方发送。
 
+而且这种写法还会带来副作用：`Access-Control-Allow-Origin` 不属于 CORS 安全列出请求头，前端主动设置它会让原本简单的请求额外触发一次预检，既解决不了问题，又多了一次网络往返。
+
 ------
 
 ## CORS 的基本工作原理
@@ -227,7 +229,7 @@ flowchart TD
 - 不触发预检的请求
 - 触发预检的请求
 
-开发资料通常将前者(不触发预检的请求)称为 **简单请求（Simple Request）**。现代 Fetch 规范更准确地使用“CORS 安全列出方法、请求头和内容类型”等概念来定义这类请求。([developer.mozilla.org](https://developer.mozilla.org/en-US/docs/Glossary/CORS-safelisted_request_header?utm_source=chatgpt.com))
+开发资料通常将前者（不触发预检的请求）称为 **简单请求（Simple Request）**。现代 Fetch 规范更准确地使用“CORS 安全列出方法、请求头和内容类型”等概念来定义这类请求。([developer.mozilla.org](https://developer.mozilla.org/en-US/docs/Glossary/CORS-safelisted_request_header))
 
 ------
 
@@ -293,7 +295,7 @@ fetch("https://api.example.com/users", {
 });
 ```
 
-通常会触发预检，因为 `application/json` 不属于 CORS 安全列出的三种 `Content-Type`。([developer.mozilla.org](https://developer.mozilla.org/en-US/docs/Glossary/CORS-safelisted_request_header?utm_source=chatgpt.com))
+通常会触发预检，因为 `application/json` 不属于 CORS 安全列出的三种 `Content-Type`。([developer.mozilla.org](https://developer.mozilla.org/en-US/docs/Glossary/CORS-safelisted_request_header))
 
 需要注意：
 
@@ -335,7 +337,7 @@ Access-Control-Request-Method: POST
 Access-Control-Request-Headers: authorization, content-type
 ```
 
-预检请求本身由浏览器管理，前端一般不需要手动发送。([developer.mozilla.org](https://developer.mozilla.org/en-US/docs/Glossary/Preflight_request?utm_source=chatgpt.com))
+预检请求本身由浏览器管理，前端一般不需要手动发送。([developer.mozilla.org](https://developer.mozilla.org/en-US/docs/Glossary/Preflight_request))
 
 ### 完整预检示例
 
@@ -410,7 +412,7 @@ sequenceDiagram
 Origin: https://app.example.com
 ```
 
-`Origin` 中只有协议、主机和必要时的端口，不包含路径。该请求头属于浏览器控制的禁止修改请求头，前端 JavaScript 不能可靠地伪造。([developer.mozilla.org](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Origin?utm_source=chatgpt.com))
+`Origin` 中只有协议、主机和必要时的端口，不包含路径。该请求头属于浏览器控制的禁止修改请求头，前端 JavaScript 不能可靠地伪造。([developer.mozilla.org](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Origin))
 
 服务器不能因为“浏览器不允许 JavaScript 修改 Origin”就把它当作身份凭证。
 
@@ -446,7 +448,7 @@ Access-Control-Allow-Origin: https://app.example.com
 - 不能返回逗号分隔的多个源；
 - 只能返回一个具体源或 `*`；
 - 如果支持多个来源，服务器应检查请求中的 `Origin`，命中白名单后返回对应的单个来源；
-- 凭证请求不能使用 `*`。([developer.mozilla.org](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Access-Control-Allow-Origin?utm_source=chatgpt.com))
+- 凭证请求不能使用 `*`。([developer.mozilla.org](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Access-Control-Allow-Origin))
 
 错误示例：
 
@@ -468,7 +470,7 @@ Access-Control-Allow-Origin: https://app.example.com
 Access-Control-Allow-Methods: GET, POST, PUT, DELETE
 ```
 
-不应为了省事无条件开放所有方法，应根据具体接口开放真正需要的方法。([developer.mozilla.org](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Access-Control-Allow-Methods?utm_source=chatgpt.com))
+不应为了省事无条件开放所有方法，应根据具体接口开放真正需要的方法。([developer.mozilla.org](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Access-Control-Allow-Methods))
 
 ### Access-Control-Allow-Headers
 
@@ -486,7 +488,7 @@ Access-Control-Request-Headers: authorization, content-type
 
 服务器的响应必须允许这些请求头，否则预检失败。
 
-虽然规范在部分无凭证场景支持通配符，但 `Authorization` 不能依赖通配符，应该明确列出。凭证请求中，`*` 也不具有普通通配符语义。([fetch.spec.whatwg.org](https://fetch.spec.whatwg.org/?utm_source=chatgpt.com))
+虽然规范在部分无凭证场景支持通配符，但 `Authorization` 不能依赖通配符，应该明确列出。凭证请求中，`*` 也不具有普通通配符语义。([fetch.spec.whatwg.org](https://fetch.spec.whatwg.org/))
 
 ### Access-Control-Allow-Credentials
 
@@ -496,7 +498,7 @@ Access-Control-Request-Headers: authorization, content-type
 Access-Control-Allow-Credentials: true
 ```
 
-唯一有效的允许值是大小写敏感的 `true`。不需要凭证时，直接省略该响应头，而不是设置为 `false`。([developer.mozilla.org](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Access-Control-Allow-Credentials?utm_source=chatgpt.com))
+唯一有效的允许值是大小写敏感的 `true`。不需要凭证时，直接省略该响应头，而不是设置为 `false`。([developer.mozilla.org](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Access-Control-Allow-Credentials))
 
 ### Access-Control-Expose-Headers
 
@@ -523,7 +525,7 @@ X-RateLimit-Remaining: 95
 Access-Control-Expose-Headers: X-Request-ID, X-RateLimit-Remaining
 ```
 
-否则这些响应头虽然出现在浏览器网络面板中，但 `response.headers.get()` 可能读取不到。([developer.mozilla.org](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Access-Control-Expose-Headers?utm_source=chatgpt.com))
+否则这些响应头虽然出现在浏览器网络面板中，但 `response.headers.get()` 可能读取不到。([developer.mozilla.org](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Access-Control-Expose-Headers))
 
 ### Access-Control-Max-Age
 
@@ -535,7 +537,7 @@ Access-Control-Max-Age: 600
 
 表示浏览器可以在 600 秒内复用预检结果，减少重复的 `OPTIONS` 请求。
 
-浏览器可能对最大缓存时间设置自己的上限，因此服务器返回很大的数字并不意味着浏览器一定会完全采用。([developer.mozilla.org](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Access-Control-Max-Age?utm_source=chatgpt.com))
+浏览器可能对最大缓存时间设置自己的上限，因此服务器返回很大的数字并不意味着浏览器一定会完全采用。([developer.mozilla.org](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Access-Control-Max-Age))
 
 ### Vary: Origin
 
@@ -549,7 +551,7 @@ Vary: Origin
 
 > 同一个 URL 的响应可能因为 Origin 不同而不同。
 
-如果缺少 `Vary: Origin`，缓存系统可能把为来源 A 生成的响应错误地提供给来源 B，导致功能错误甚至安全问题。([developer.mozilla.org](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Access-Control-Allow-Origin?utm_source=chatgpt.com))
+如果缺少 `Vary: Origin`，缓存系统可能把为来源 A 生成的响应错误地提供给来源 B，导致功能错误甚至安全问题。([developer.mozilla.org](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Access-Control-Allow-Origin))
 
 ------
 
@@ -602,7 +604,7 @@ Access-Control-Allow-Origin: *
 Access-Control-Allow-Credentials: true
 ```
 
-当请求凭证模式为 `include` 时，`Access-Control-Allow-Origin: *` 不允许共享响应。([fetch.spec.whatwg.org](https://fetch.spec.whatwg.org/?utm_source=chatgpt.com))
+当请求凭证模式为 `include` 时，`Access-Control-Allow-Origin: *` 不允许共享响应。([fetch.spec.whatwg.org](https://fetch.spec.whatwg.org/))
 
 ### Fetch 的 credentials 取值
 
@@ -611,6 +613,8 @@ Access-Control-Allow-Credentials: true
 | `omit`        | 不发送凭证             |
 | `same-origin` | 只对同源请求使用凭证   |
 | `include`     | 跨源请求也尝试携带凭证 |
+
+`credentials` 的默认值是 `same-origin`，因此 `fetch` 发起跨源请求时默认不会携带 Cookie，必须显式写出 `credentials: "include"`。
 
 ### CORS 允许凭证不等于 Cookie 一定会发送
 
@@ -628,7 +632,7 @@ credentials: "include"
 - 浏览器第三方 Cookie 策略
 - 隐私保护或存储分区机制
 
-例如，`SameSite=Lax` 或 `SameSite=Strict` 的 Cookie 通常不会因为 `credentials: "include"` 就被强制用于真正的跨站 Fetch 请求。([developer.mozilla.org](https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/Cookies?utm_source=chatgpt.com))
+例如，`SameSite=Lax` 或 `SameSite=Strict` 的 Cookie 通常不会因为 `credentials: "include"` 就被强制用于真正的跨站 Fetch 请求。([developer.mozilla.org](https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/Cookies))
 
 ### Set-Cookie 的特殊性
 
@@ -642,7 +646,7 @@ Access-Control-Expose-Headers: Set-Cookie
 
 JavaScript 也不能直接读取它。
 
-在 CORS Fetch 请求中，如果请求没有使用适当的凭证模式，浏览器还可能忽略跨源响应中的 `Set-Cookie`。([developer.mozilla.org](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Set-Cookie?utm_source=chatgpt.com))
+在 CORS Fetch 请求中，如果请求没有使用适当的凭证模式，浏览器还可能忽略跨源响应中的 `Set-Cookie`。([developer.mozilla.org](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Set-Cookie))
 
 ------
 
@@ -661,7 +665,7 @@ CORS 预检请求的凭证模式是 `same-origin`，所以对跨源目标而言�
 - 仍然严格校验 `Origin`、请求方法和请求头；
 - 真正的业务请求继续执行认证和授权。
 
-预检不带凭证，不代表实际请求也不带凭证。服务器需要通过预检响应声明是否允许后续凭证请求。([fetch.spec.whatwg.org](https://fetch.spec.whatwg.org/?utm_source=chatgpt.com))
+预检不带凭证，不代表实际请求也不带凭证。服务器需要通过预检响应声明是否允许后续凭证请求。([fetch.spec.whatwg.org](https://fetch.spec.whatwg.org/))
 
 ------
 
@@ -763,7 +767,7 @@ fetch("https://api.example.com/data", {
 - 响应体不能读取
 - 大部分响应头不能读取
 
-它适用于某些不需要脚本读取响应的资源请求，而不适合普通 JSON API。([developer.mozilla.org](https://developer.mozilla.org/en-US/docs/Web/API/Response/type?utm_source=chatgpt.com))
+它适用于某些不需要脚本读取响应的资源请求，而不适合普通 JSON API。([developer.mozilla.org](https://developer.mozilla.org/en-US/docs/Web/API/Response/type))
 
 ------
 
@@ -872,11 +876,12 @@ Bearer Token 是否属于“凭证请求”，还要区分 Fetch 的 credentials
 
 ## Express 配置示例
 
-Express 可以使用 `cors` 中间件设置 CORS 响应头。该中间件的本质仍然是根据配置生成浏览器能够识别的响应头。([Express.js](https://expressjs.com/en/resources/middleware/cors/?utm_source=chatgpt.com))
+Express 可以使用 `cors` 中间件设置 CORS 响应头。该中间件的本质仍然是根据配置生成浏览器能够识别的响应头。([Express.js](https://expressjs.com/en/resources/middleware/cors/))
 
 ```javascript
 import express from "express";
 import cors from "cors";
+import { randomUUID } from "node:crypto";
 
 const app = express();
 
@@ -931,7 +936,7 @@ app.use(
 app.use(express.json());
 
 app.get("/api/profile", (request, response) => {
-  response.setHeader("X-Request-ID", crypto.randomUUID());
+  response.setHeader("X-Request-ID", randomUUID());
 
   response.json({
     id: 1,
@@ -942,13 +947,15 @@ app.get("/api/profile", (request, response) => {
 app.listen(8080);
 ```
 
+另外，`callback(new Error(...))` 会把「来源不在白名单」变成一个 500 响应，既污染错误监控，又因为 500 响应常常缺少 CORS 头而让排查方向跑偏。如果只是想拒绝跨源读取，`callback(null, false)` 更干净：请求照常处理，但不返回 `Access-Control-Allow-Origin`，浏览器自然拒绝把响应交给脚本。
+
 生产环境中，白名单通常应来自受控配置，而不是让客户端通过查询参数决定。
 
 ------
 
 ## FastAPI 配置示例
 
-FastAPI 可以使用 `CORSMiddleware` 配置允许的来源、方法、请求头和凭证。([FastAPI](https://fastapi.tiangolo.com/tutorial/cors/?utm_source=chatgpt.com))
+FastAPI 可以使用 `CORSMiddleware` 配置允许的来源、方法、请求头和凭证。([FastAPI](https://fastapi.tiangolo.com/tutorial/cors/))
 
 ```python
 from fastapi import FastAPI
@@ -1006,7 +1013,7 @@ allow_credentials=True
 
 ## Spring MVC 配置示例
 
-Spring MVC 内置了 CORS 支持，可以通过 `WebMvcConfigurer` 配置全局跨源规则。预检请求可由框架直接处理，实际请求则经过 CORS 校验和响应头处理。([Home](https://docs.spring.io/spring-framework/reference/web/webmvc-cors.html?utm_source=chatgpt.com))
+Spring MVC 内置了 CORS 支持，可以通过 `WebMvcConfigurer` 配置全局跨源规则。预检请求可由框架直接处理，实际请求则经过 CORS 校验和响应头处理。([docs.spring.io](https://docs.spring.io/spring-framework/reference/web/webmvc-cors.html))
 
 ```java
 import org.springframework.context.annotation.Configuration;
@@ -1140,7 +1147,7 @@ flowchart LR
     E --> F["业务参数与数据校验"]
 ```
 
-CORS 是其中一层，而且准确地说，它是在放宽浏览器默认的同源读取限制，而不是给服务器增加一种万能认证。ASP.NET Core 官方文档也明确提醒，CORS 本身并不会让 API 更安全，它是在受控条件下放宽限制。([Microsoft Learn](https://learn.microsoft.com/en-us/aspnet/core/security/cors?view=aspnetcore-10.0&utm_source=chatgpt.com))
+CORS 是其中一层，而且准确地说，它是在放宽浏览器默认的同源读取限制，而不是给服务器增加一种万能认证。ASP.NET Core 官方文档也明确提醒，CORS 本身并不会让 API 更安全，它是在受控条件下放宽限制。([Microsoft Learn](https://learn.microsoft.com/en-us/aspnet/core/security/cors?view=aspnetcore-10.0))
 
 ------
 
@@ -1183,7 +1190,7 @@ CORS 和 CSRF 经常被混淆。
 - Fetch Metadata 请求头
 - 避免使用 GET 修改状态
 
-CSRF 的本质是浏览器可能自动携带用户凭证，让服务器误以为请求由用户主动发起。([developer.mozilla.org](https://developer.mozilla.org/en-US/docs/Web/Security/Attacks/CSRF?utm_source=chatgpt.com))
+CSRF 的本质是浏览器可能自动携带用户凭证，让服务器误以为请求由用户主动发起。([developer.mozilla.org](https://developer.mozilla.org/en-US/docs/Web/Security/Attacks/CSRF))
 
 ------
 
@@ -1252,7 +1259,7 @@ https://evil-example.com
 Access-Control-Allow-Origin: null
 ```
 
-沙箱文档、`file:`、`data:` 以及其他不透明源可能被序列化为 `null`。攻击者也可能构造具有 `null` Origin 的环境，因此不应把它当成可靠的特殊白名单。([developer.mozilla.org](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Access-Control-Allow-Origin?utm_source=chatgpt.com))
+沙箱文档、`file:`、`data:` 以及其他不透明源可能被序列化为 `null`。攻击者也可能构造具有 `null` Origin 的环境，因此不应把它当成可靠的特殊白名单。([developer.mozilla.org](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Access-Control-Allow-Origin))
 
 ### 凭证与通配符混用
 
@@ -1285,7 +1292,7 @@ Access-Control-Allow-Origin: *
 - 登录页、管理页、内部接口保持关闭；
 - 公共资源与私有资源采用不同策略。
 
-MDN 的安全实施建议也是只对真正需要跨源访问的资源设置最小范围的允许来源。([developer.mozilla.org](https://developer.mozilla.org/en-US/docs/Web/Security/Practical_implementation_guides/CORS?utm_source=chatgpt.com))
+MDN 的安全实施建议也是只对真正需要跨源访问的资源设置最小范围的允许来源。([developer.mozilla.org](https://developer.mozilla.org/en-US/docs/Web/Security/Practical_implementation_guides/CORS))
 
 ### 重复添加响应头
 
@@ -1350,7 +1357,7 @@ TypeError: Failed to fetch
 - 也可能是网关拒绝了 `OPTIONS`；
 - 还可能是 TLS、DNS、重定向或代理错误。
 
-CORS 错误意味着 CORS 校验没有通过，但不必然意味着“只需要加一个响应头”。([developer.mozilla.org](https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/CORS/Errors?utm_source=chatgpt.com))
+CORS 错误意味着 CORS 校验没有通过，但不必然意味着“只需要加一个响应头”。([developer.mozilla.org](https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/CORS/Errors))
 
 ------
 
@@ -1440,6 +1447,8 @@ OPTIONS /api/resource
 - 域名规范化跳转
 
 最终响应来源和每一步跳转都会影响请求结果。
+
+这里有一个容易被忽略的硬规则：**预检请求遇到 3xx 会被直接判定为失败，浏览器不会跟随预检的重定向**。如果 `OPTIONS` 被网关重定向到登录页、补尾斜杠地址或 HTTPS 版本，预检就会失败，实际请求根本不会发出。实际请求本身可以跟随重定向，但最终响应仍必须带上正确的 CORS 头。
 
 ### 检查代理层
 
@@ -1728,7 +1737,7 @@ CSP 的 `connect-src` 等指令是页面自己表示：
 
 ### CORS 与 CORP
 
-CORP 主要限制 `no-cors` 跨源资源加载，常用于保护敏感资源不被其他站点嵌入。CORS 则主要处理显式跨源读取授权。([developer.mozilla.org](https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/Cross-Origin_Resource_Policy?utm_source=chatgpt.com))
+CORP 主要限制 `no-cors` 跨源资源加载，常用于保护敏感资源不被其他站点嵌入。CORS 则主要处理显式跨源读取授权。([developer.mozilla.org](https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/Cross-Origin_Resource_Policy))
 
 ### Fetch Metadata
 
@@ -1741,7 +1750,7 @@ Sec-Fetch-Site: cross-site
 Sec-Fetch-Site: none
 ```
 
-服务器可以据此实施额外的资源隔离策略，但它仍然不应替代认证、授权和 CSRF Token。`Sec-Fetch-Site` 用于描述请求发起方与目标资源之间的站点关系。([developer.mozilla.org](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Sec-Fetch-Site?utm_source=chatgpt.com))
+服务器可以据此实施额外的资源隔离策略，但它仍然不应替代认证、授权和 CSRF Token。`Sec-Fetch-Site` 用于描述请求发起方与目标资源之间的站点关系。([developer.mozilla.org](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Sec-Fetch-Site))
 
 ------
 
@@ -1934,6 +1943,9 @@ cors-demo/
 
 ```text
 http://localhost:3000
+```
+
+```html
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
@@ -2077,9 +2089,11 @@ app.listen(8080, () => {
 
 ### 为什么请求已经到后端，前端仍显示 CORS 错误
 
-因为浏览器可能先发送了请求，再检查响应是否允许被 JavaScript 读取。
+因为对不触发预检的请求，浏览器会先把请求发出去、让服务器执行完，再去检查响应是否允许被 JavaScript 读取。
 
-如果响应缺少正确 CORS 头，浏览器会隐藏响应。
+如果响应缺少正确 CORS 头，浏览器会隐藏响应。也就是说，业务副作用已经发生，只是前端拿不到结果。
+
+反过来，需要预检的请求在预检失败时根本不会发出，服务器连业务代码都不会执行。
 
 ### 为什么 JSON POST 会先出现 OPTIONS
 
